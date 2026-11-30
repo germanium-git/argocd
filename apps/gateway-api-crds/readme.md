@@ -5,7 +5,7 @@ Envoy Gateway don't each install their own (possibly differing) copy and fight o
 
 `addons/gateway-api-experimental-install.yaml` is vendored, unmodified, from the upstream
 [kubernetes-sigs/gateway-api](https://github.com/kubernetes-sigs/gateway-api) release — currently
-**v1.6.0**, **experimental channel** (a superset of the standard channel: adds `TLSRoute`,
+**v1.7.0**, **experimental channel** (a superset of the standard channel: adds `TLSRoute`,
 `TCPRoute`, `UDPRoute`, `BackendTLSPolicy` and `ListenerSet`).
 
 ## Why experimental channel
