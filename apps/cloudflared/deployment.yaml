@@ -11,6 +11,13 @@ metadata:
 spec:
   # Two connectors on different nodes: the tunnel stays up while a node reboots
   replicas: 2
+  # Replace one pod at a time without a surge pod: the required anti-affinity and only two
+  # schedulable nodes leave no room for a third pod, so the default rollout (maxSurge 25%) hangs.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: cloudflared-k8s-ingress
