@@ -37,7 +37,7 @@ spec:
             value: "0 2147483647"
       containers:
         - name: cloudflared
-          image: cloudflare/cloudflared:2026.11.1
+          image: cloudflare/cloudflared:2026.11.2
           args: ["tunnel", "--config", "/etc/cloudflared/config/config.yaml", "run"]
           ports:
             - name: metrics
