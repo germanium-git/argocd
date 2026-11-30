@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: telegraf
-          image: telegraf:1.40.3
+          image: telegraf:1.40.4
           args: ["telegraf", "--config", "/etc/telegraf/telegraf.conf"]
           envFrom:
             - secretRef:
