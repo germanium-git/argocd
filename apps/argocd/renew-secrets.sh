@@ -29,7 +29,12 @@ renew_slack() {
   step "Verify"
   help "Alertmanager reads the token file on every send; no restart needed."
   do_ "The next sync notification should appear in Slack #argo"
-  do_ "Test alert: apps/kube-prometheus-stack/readme.md (amtool alert add …) → #alerts-k8s"
+  if confirm "Send a test alert to #alerts-k8s now?"; then
+    kubectl exec -n monitoring alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager -- \
+      amtool alert add TestAlert severity=warning namespace=test \
+      --annotation=summary="Test alert after the Slack token renewal" --alertmanager.url=http://localhost:9093 \
+      && ok "Test alert sent; it should appear in #alerts-k8s within ~1 minute (RESOLVED ~5 min later)."
+  fi
   update_bitwarden "argocd Slack bot token"
   pause
   ok "argocd Slack bot token renewed."

@@ -44,8 +44,9 @@ Alerts of severity `warning` or `critical`, from all namespaces, go to Slack **#
   ```
   When you renew the token with `apps/argocd/renew-secrets.sh`, it re-seals this copy too.
 - `inhibit_rules` come from the chart defaults; only `route` and `receivers` are set here.
-- Test: `kubectl port-forward -n monitoring svc/kube-prometheus-stack-alertmanager 9093`, then
-  `amtool alert add TestAlert severity=warning namespace=test --annotation=summary="test" --alertmanager.url=http://localhost:9093`.
+- Test (uses the `amtool` inside the pod, nothing to install):
+  `kubectl exec -n monitoring alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager -- amtool alert add TestAlert severity=warning namespace=test --annotation=summary=test --alertmanager.url=http://localhost:9093`.
+  It reaches #alerts-k8s within ~1 minute; a RESOLVED message follows ~5 minutes later.
 - Backup alerts (`BackupNotSucceeded`, ...) are defined in `apps/backup/prometheusrule.yaml`.
 
 The earlier webhook setup (`AlertmanagerConfig` for the `monitoring` namespace only, secret
