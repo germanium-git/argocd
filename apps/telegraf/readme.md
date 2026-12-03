@@ -25,6 +25,13 @@ in `germanium-git/influxdb-cloud` (Terraform). Until Nov 2026 it wrote to the se
     | { read -r T; kubectl create secret generic telegraf-secrets -n telegraf --from-literal=INFLUXDB_TOKEN="$T" --dry-run=client -o yaml; } \
     | kubeseal --format yaml > telegraf-sealedsecret.yaml
   ```
+  Or run `apps/telegraf/renew-secrets.sh` from the repo root (needs `terraform login`, `kubectl`, `kubeseal`
+  and `gh` logged in; set `INFLUX_REPO=` if `influxdb-cloud` isn't next to this repo). If the token leaked, it
+  rotates it with `terraform apply -replace='influxdb_authorization.writer["telegraf"]'` in
+  `influxdb-cloud` (answer n to just re-seal). It reads it from the Terraform output and re-seals only
+  `INFLUXDB_TOKEN`, after checking that InfluxDB accepts it (an empty write, no data). Then it opens a PR,
+  waits until the new value is live, restarts `telegraf-deployment`, repeats the write check with the
+  live token, watches telegraf's log for 90 s for auth errors and can post the result to Slack #alerts-k8s.
 - TLS to InfluxDB Cloud is verified (`insecure_skip_verify = false`).
 
 ## Monitoring
