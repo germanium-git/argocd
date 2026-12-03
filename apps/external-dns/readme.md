@@ -14,7 +14,7 @@ Store it to your password manager (see the item cloudflare external-dns API key)
 ```bash
 kubectl create secret generic cloudflare-external-dns -n cloudflare \
     --from-literal=apiKey <cloudflare API token> \
-    --dry-run=client -o yaml | kubeseal --format=yaml > sealedsecrets-cloudflare.yaml
+    --dry-run=client -o yaml | kubeseal --format=yaml > templates/sealedsecrets-cloudflare.yaml
 ```
 
 ### Using Helm (deprecated)
