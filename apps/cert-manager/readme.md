@@ -35,6 +35,25 @@ kubectl get secret --namespace cert-manager cloudflare-token-secret -o jsonpath=
 
 The secret is used as apiTokenSecretRef in dns01 challenge in the issuer definition and it proves that you own the DNS for your domain name by putting a specific value in a TXT record.
 
+### Renewing the token
+
+Run `apps/cert-manager/renew-secrets.sh` from the repo root in your own terminal. It reads the token
+with hidden input, so don't run it via Claude Code's `!`. It needs `kubectl`, `kubeseal` and `gh`
+logged in.
+
+It walks you through the Cloudflare dashboard (avatar → User settings → API credentials → API tokens).
+You either roll the existing token `certmanager` or create a new one with the same permission
+(Zone · DNS · Edit on `germanium.cz`). The script
+checks the new token with Cloudflare's `tokens/verify` API and re-seals it into
+`addons/sealedsecrets-cloudflare.yaml`, changing only that key. Then it opens a PR, waits until
+Argo CD has synced the new value into the cluster and tells you when to delete the old token.
+No restart is needed: cert-manager reads the Secret on every challenge.
+
+Before sealing, it checks that the token can see the `germanium.cz` zone and read its DNS records
+(read-only). After the sync it offers an end-to-end test: a throwaway Let's Encrypt staging certificate
+for `renew-test.germanium.cz` through DNS-01, deleted afterwards. Finally it can post the result to
+Slack #alerts-k8s as the argocd bot.
+
 ## Issuers
 
 Create two ClusterIssures for having the certificates signed by Let's Encrypt stage and prod.
