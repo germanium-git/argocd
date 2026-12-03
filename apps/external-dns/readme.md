@@ -8,14 +8,28 @@ As an example the CNAME record for homeassist redirects to f14686c6-e006-4076-9b
 
 ## Deployment
 
-Go to My Profile > API Tokens and create one for external-dns
-Store it to your password manager (see the item cloudflare external-dns API key) and generate a sealed secret.
+Go to avatar > User settings > API credentials > API tokens and create one for external-dns
+Store it to your password manager (Bitwarden item "Cloudflare API token - external-dns") and generate a sealed secret.
 
 ```bash
 kubectl create secret generic cloudflare-external-dns -n cloudflare \
     --from-literal=apiKey <cloudflare API token> \
     --dry-run=client -o yaml | kubeseal --format=yaml > templates/sealedsecrets-cloudflare.yaml
 ```
+
+### Renewing the token
+
+Run `apps/external-dns/renew-secrets.sh` from the repo root in your own terminal. It reads the token
+with hidden input, so don't run it via Claude Code's `!`. It needs `kubectl`, `kubeseal` and `gh`
+logged in.
+
+It walks you through the Cloudflare dashboard (avatar → User settings → API credentials → API tokens):
+roll the token `external-dns`, or create one with the same permissions (Zone · DNS · Edit and
+Account · Cloudflare Tunnel). It checks the token is valid and can read the `germanium.cz` DNS records,
+re-seals it into `templates/sealedsecrets-cloudflare.yaml`, opens a PR and waits until the new value is live.
+Then it restarts `external-dns`, which reads `CF_API_TOKEN` only at startup, and waits for its first
+Cloudflare sync in the log ("All records are already up to date", no errors). It writes nothing to DNS.
+Finally it can post the result to Slack #alerts-k8s. Bitwarden item: "Cloudflare API token - external-dns".
 
 ### Using Helm (deprecated)
 
