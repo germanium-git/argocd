@@ -69,9 +69,14 @@ open_url() {
 sha() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
 
 # curl with a secret header that never appears on the command line
-curl_auth() { # curl_auth "Header: value" curl-args...
+curl_auth() { # curl_auth "Header: value" curl-args...   (body discarded)
   local hdr="$1"; shift
   curl -fsS -o /dev/null --max-time 20 -H @<(printf '%s\n' "$hdr") "$@"
+}
+
+curl_auth_out() { # curl_auth_out "Header: value" curl-args...   (body on stdout)
+  local hdr="$1"; shift
+  curl -fsS --max-time 20 -H @<(printf '%s\n' "$hdr") "$@"
 }
 
 update_bitwarden() {
@@ -118,6 +123,8 @@ CHANGED_FILES=()  # repo-relative files re-sealed in this run
 CHECKS=()         # "ns|secret|key|sha256" expected in the cluster after sync
 RESTARTS=()       # "ns|deployment" to restart once the new value is live
 APPS=()           # Argo CD applications that deliver the files
+PR_URL=""         # PR opened by ship()
+SYNCED=0          # 1 once wait_for_sync saw every renewed key live
 
 # seal_into FILE NS NAME KEY VALUE: replace one encryptedData key in FILE (repo-relative)
 seal_into() {
@@ -171,6 +178,7 @@ ship() { # ship BRANCH-SLUG "commit subject"
   git push -q -u origin "$br"
   url=$(gh pr create --repo "$GH_REPO" --base main --head "$br" --title "$subject" \
     --body "Renewed with \`renew-secrets.sh\`. Only the re-sealed keys changed: ${CHANGED_FILES[*]}")
+  PR_URL=$url
   ok "PR: $url"
   if confirm "Merge it now (squash, delete branch)? Merging = deploying." n; then
     gh pr merge "$url" --squash --delete-branch >/dev/null && ok "Merged."
@@ -229,6 +237,7 @@ restart_workloads() {
 finish_sealed() { # finish_sealed SLUG "commit subject": PR → wait for sync → restarts
   ship "$1" "$2"
   if wait_for_sync; then
+    SYNCED=1
     restart_workloads
   else
     local r
@@ -236,6 +245,65 @@ finish_sealed() { # finish_sealed SLUG "commit subject": PR → wait for sync �
       warn "Once synced, restart: kubectl rollout restart -n ${r%%|*} deploy/${r##*|}"
     done
   fi
+}
+
+# ---------- Cloudflare API token ----------
+cloudflare_token_steps() { # cloudflare_token_steps "token name in the list" "its permissions" "Bitwarden item"
+  step "Issue a new Cloudflare API token"
+  open_url "https://dash.cloudflare.com/profile/api-tokens"
+  do_ "Log in → your avatar (top right) → ${B}User settings${N} → ${B}API credentials${N} → ${B}API tokens${N}"
+  help "The token is ${B}$1${N}${DIM} (permissions $2)."
+  help "Just testing the script? Skip this and paste the current token from Bitwarden,"
+  help "item ${B}$3${N}${DIM}."
+  printf '\n  %sEither roll the existing token (same permissions, new value):%s\n' "$B" "$N"
+  do_ "Row ${B}$1${N} → ${B}⋯${N} → ${B}Roll${N} → confirm, copy the new value"
+  warn "Rolling invalidates the old value at once; the app fails until the new one is live."
+  printf '\n  %sOr create a new one (old one keeps working until you delete it):%s\n' "$B" "$N"
+  do_ "${B}Create token${N} → template ${B}Edit zone DNS${N} → ${B}Use template${N}"
+  do_ "Token name: ${B}$1 $(date +%Y-%m-%d)${N}"
+  do_ "Permissions: the same as the old token (${B}$2${N})"
+  do_ "Zone Resources: ${B}Include · Specific zone · $ZONE${N}"
+  do_ "TTL: optional end date (write it down) → ${B}Continue to summary${N} → ${B}Create Token${N}"
+  do_ "Copy the token (shown only once)"
+  pause
+}
+
+cloudflare_can_read_dns() { # cloudflare_can_read_dns TOKEN: read-only check, changes nothing
+  local api=https://api.cloudflare.com/client/v4 zid
+  zid=$(curl_auth_out "Authorization: Bearer $1" "$api/zones?name=$ZONE" | jq -r '.result[0].id // empty') || return 1
+  [[ -n $zid ]] || return 1
+  curl_auth "Authorization: Bearer $1" "$api/zones/$zid/dns_records?type=TXT&per_page=1" || return 1
+  ok "The token can see zone $ZONE and read its DNS records."
+}
+
+read_cloudflare_token() { # read_cloudflare_token VAR
+  local _t
+  while true; do
+    read_secret _t "Cloudflare API token"
+    if ! curl_auth "Authorization: Bearer $_t" https://api.cloudflare.com/client/v4/user/tokens/verify; then
+      fail "Cloudflare rejected this token. Copy it again (whole value)."; continue
+    fi
+    ok "Cloudflare says the token is valid and active."
+    if cloudflare_can_read_dns "$_t"; then break; fi
+    fail "The token is valid but can't read the DNS records of $ZONE. Check its permissions."
+    confirm "Use it anyway?" n && break
+  done
+  printf -v "$1" '%s' "$_t"
+}
+
+# ---------- Slack notification ----------
+SLACK_CHANNEL="#alerts-k8s"
+slack_notify() { # slack_notify "text": post as the argocd bot (token read from the cluster)
+  confirm "Post a note to Slack ${B}$SLACK_CHANNEL${N}?" || return 0
+  local tok res
+  tok=$(kubectl get secret -n monitoring alertmanager-slack-bot -o jsonpath='{.data.token}' | base64 -d) \
+    || { fail "Can't read the Slack bot token from the cluster."; return 0; }
+  res=$(jq -n --arg c "$SLACK_CHANNEL" --arg t "$1" '{channel: $c, text: $t}' |
+    curl_auth_out "Authorization: Bearer $tok" -H 'Content-Type: application/json; charset=utf-8' \
+      --data-binary @- https://slack.com/api/chat.postMessage) || res='{}'
+  unset tok
+  if [[ $(jq -r .ok <<<"$res") == true ]]; then ok "Posted to $SLACK_CHANNEL."
+  else fail "Slack: $(jq -r '.error // "no response"' <<<"$res")"; fi
 }
 
 # ---------- Slack bot token ----------
