@@ -89,26 +89,46 @@ kubectl -n surveilance logs deploy/frigate | grep -i -A2 password
 
 To reset it, set `config.auth.reset_admin_password: true`, sync, read the new password from the log, then set it back to false.
 
-## Adding a camera
+## Cameras
 
-1. Create the secret with the RTSP URLs. Env vars must start with `FRIGATE_`. You need `kubeseal` and access to the cluster:
+The same 2 cameras as motioneye. motioneye has them as 4 entries, one per stream:
 
-   ```sh
-   kubectl create secret generic frigate-cameras -n surveilance \
-     --from-literal=FRIGATE_CAM1_RTSP_MAIN='rtsp://user:pass@<ip>:554/<main-stream-path>' \
-     --from-literal=FRIGATE_CAM1_RTSP_SUB='rtsp://user:pass@<ip>:554/<sub-stream-path>' \
-     --dry-run=client -o yaml | kubeseal --format=yaml > addons/frigate-cameras-sealedsecret.yaml
-   ```
+| Frigate camera | IP | `record` stream | `detect` stream |
+|---|---|---|---|
+| `brana` | 172.31.2.100 | `/11`: H.264 1920x1080 | `/12`: H.264 640x352 |
+| `vchod` | 172.31.2.101 | `stream=0`: H.264 1920x1080 @25 | `stream=1`: H.264 704x576 @10 |
 
-2. In `values.yaml`:
-   - uncomment `envFromSecrets: [frigate-cameras]`
-   - replace the `cam1` placeholder paths with `"{FRIGATE_CAM1_RTSP_MAIN}"` / `"{FRIGATE_CAM1_RTSP_SUB}"`
-   - set `detect.width/height` to the substream resolution
-   - set `enabled: true`
-3. Commit both files together. The secret and the `envFrom` must arrive in the same sync, otherwise the pod can't start.
+- The RTSP URLs are in `addons/frigate-cameras-sealedsecret.yaml` as `FRIGATE_<CAM>_MAIN` / `FRIGATE_<CAM>_SUB` and are passed in
+  through `envFromSecrets`. This repo is public, so camera IPs and credentials stay out of `values.yaml`.
+- `go2rtc.streams` reads the URLs. Frigate's `detect` and `record` inputs and the live view all use the local restream
+  (`rtsp://127.0.0.1:8554/<stream>`, `preset-rtsp-restream`), so each camera stream gets only one connection from Frigate.
+- The audio is G.711 (`pcm_alaw`), which MP4 can't hold, so recordings use `preset-record-generic-audio-aac`. The video is not re-encoded.
+- `vchod`'s substream is 4:3 (704x576) while its main stream is 16:9. A 16:9 substream (and 5 fps) set in the camera's web UI would
+  line bounding boxes up better and save decoding.
+- `vchod` currently uses `admin` with an empty password. Set a password on both cameras, then reseal the secret.
 
-Then add motion masks and zones in the UI (*Settings → Masks/Zones*) and copy the generated config back into `values.yaml`,
-because UI changes are lost on restart.
+### Changing camera URLs or adding a camera
+
+kubeseal (matching the controller, currently v0.23.1) and cluster access are needed. Env var names must start with `FRIGATE_`.
+Sealing replaces the whole secret, so pass **all** keys every time:
+
+```sh
+kubectl create secret generic frigate-cameras -n surveilance \
+  --from-literal=FRIGATE_BRANA_MAIN='rtsp://<user>:<pass>@172.31.2.100:554/11' \
+  --from-literal=FRIGATE_BRANA_SUB='rtsp://<user>:<pass>@172.31.2.100:554/12' \
+  --from-literal=FRIGATE_VCHOD_MAIN='rtsp://172.31.2.101:554/user=admin&password=<pass>&channel=1&stream=0.sdp?real_stream' \
+  --from-literal=FRIGATE_VCHOD_SUB='rtsp://172.31.2.101:554/user=admin&password=<pass>&channel=1&stream=1.sdp?real_stream' \
+  --dry-run=client -o yaml | kubeseal --format=yaml > addons/frigate-cameras-sealedsecret.yaml
+```
+
+Pods only read env vars at start, so after Argo CD syncs the new secret, restart:
+`kubectl -n surveilance rollout restart deploy/frigate`.
+
+For a new camera, also add its `go2rtc.streams` entries and a `cameras.<name>` block in `values.yaml` (copy `brana`), and
+commit the secret and values together.
+
+motioneye's motion masks can't be imported. Redraw masks and zones in the UI (*Settings → Masks/Zones*) and copy the generated
+config back into `values.yaml`, because UI changes are lost on restart.
 
 ## Verification
 
@@ -122,4 +142,4 @@ because UI changes are lost on restart.
 - Home Assistant integration needs an MQTT broker (e.g. Mosquitto), then `config.mqtt` and the Frigate HA integration.
 - Upgrade orange1's RKNPU driver (v0.8.5), then allow it in the node affinity.
 - Replace `privileged` with a device plugin (e.g. squat/generic-device-plugin advertising the RK devices).
-- Retire motioneye once Frigate is proven.
+- Retire motioneye once Frigate is proven (frees its 4 camera connections).

@@ -102,11 +102,10 @@ frigate:
   ingress:
     enabled: false
 
-  # Camera credentials (FRIGATE_* env vars) from a SealedSecret.
-  # Enable after creating apps/frigate/addons/frigate-cameras-sealedsecret.yaml
-  # (see readme.md), otherwise the pod can't start (envFrom isn't optional).
-  # envFromSecrets:
-  #   - frigate-cameras
+  # Camera RTSP URLs (FRIGATE_* env vars) from
+  # addons/frigate-cameras-sealedsecret.yaml; kept out of this public repo.
+  envFromSecrets:
+    - frigate-cameras
 
   config:
     mqtt:
@@ -164,22 +163,69 @@ frigate:
         - dog
         - cat
 
+    # go2rtc restream: Frigate opens one connection per camera stream and
+    # every consumer (detect, record, live view) reads from the local
+    # restream on 127.0.0.1:8554. URLs come from the frigate-cameras secret.
+    go2rtc:
+      streams:
+        brana:
+          - "{FRIGATE_BRANA_MAIN}"
+        brana_sub:
+          - "{FRIGATE_BRANA_SUB}"
+        vchod:
+          - "{FRIGATE_VCHOD_MAIN}"
+        vchod_sub:
+          - "{FRIGATE_VCHOD_SUB}"
+
+    # Same 2 cameras as motioneye (which has them as 4 entries, main + sub).
+    # All streams are H.264 (decoded on the VPU via preset-rkmpp) with G.711
+    # audio, which MP4 can't hold, so recordings convert audio to AAC.
     cameras:
-      # Placeholder so the config is valid; disabled, so ffmpeg never starts.
-      # Replace with a real camera as described in readme.md.
-      cam1:
-        enabled: false
+      # 172.31.2.100: main 1920x1080, sub 640x352
+      brana:
         ffmpeg:
+          output_args:
+            record: preset-record-generic-audio-aac
           inputs:
-            # main stream: recorded as-is (no re-encode)
-            - path: rtsp://127.0.0.1:554/main
+            # main stream: recorded as-is (video not re-encoded)
+            - path: rtsp://127.0.0.1:8554/brana
+              input_args: preset-rtsp-restream
               roles:
                 - record
             # substream: decoded for motion/object detection
-            - path: rtsp://127.0.0.1:554/sub
+            - path: rtsp://127.0.0.1:8554/brana_sub
+              input_args: preset-rtsp-restream
               roles:
                 - detect
         detect:
           width: 640
-          height: 360
+          height: 352
           fps: 5
+        live:
+          streams:
+            Main: brana
+            Sub: brana_sub
+
+      # 172.31.2.101: main 1920x1080 @25, sub 704x576 @10 (4:3 vs 16:9 main;
+      # a 16:9 substream in the camera UI would align bounding boxes better)
+      vchod:
+        ffmpeg:
+          output_args:
+            record: preset-record-generic-audio-aac
+          inputs:
+            - path: rtsp://127.0.0.1:8554/vchod
+              input_args: preset-rtsp-restream
+              roles:
+                - record
+            - path: rtsp://127.0.0.1:8554/vchod_sub
+              input_args: preset-rtsp-restream
+              roles:
+                - detect
+        detect:
+          width: 704
+          height: 576
+          fps: 5
+        live:
+          streams:
+            Main: vchod
+            Sub: vchod_sub
