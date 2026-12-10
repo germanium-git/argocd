@@ -220,6 +220,10 @@ frigate:
           width: 640
           height: 352
           fps: 5
+        # Motion mask over the camera's timestamp (top right), whose ticking
+        # seconds would otherwise count as motion. Write 1 as "1.0", see below.
+        motion:
+          mask: "0.740,0.0,1.0,0.0,1.0,0.060,0.740,0.060"
         # Car-only object filter mask over the parking spots in the foreground:
         # a car whose bounding-box bottom centre lies inside is dropped. Cars on
         # the drive behind the gate are still detected; people are unaffected.
@@ -259,6 +263,9 @@ frigate:
           width: 1024
           height: 576
           fps: 5
+        # Motion mask over the timestamp (top centre), see brana.
+        motion:
+          mask: "0.190,0.0,0.545,0.0,0.545,0.050,0.190,0.050"
         # Car-only object filter mask over the carport (lower part of the
         # frame), see brana.
         objects:
