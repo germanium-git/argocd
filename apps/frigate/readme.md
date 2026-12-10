@@ -112,7 +112,7 @@ Review items:
 
 Cars are detections, not alerts, because cars are parked at both cameras all the time.
 
-Each camera also has a car-only **object filter mask** (`cameras.<cam>.objects.filters.car.mask.parked_cars`) over the
+Each camera also has a car-only **object filter mask** (`cameras.<cam>.objects.filters.car.mask`) over the
 spots where our cars park. Frigate drops a car whose bounding-box bottom centre lies inside the mask, so parked cars
 create no detections. Cars elsewhere in the frame, and all other labels (people), are still detected. Don't use a
 *motion* mask for this: it would also stop people walking around the cars from being detected.
