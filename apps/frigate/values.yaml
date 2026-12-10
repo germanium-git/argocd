@@ -266,7 +266,7 @@ frigate:
         # Motion mask over the timestamp (top centre), see brana.
         motion:
           mask: "0.190,0.0,0.545,0.0,0.545,0.050,0.190,0.050"
-        # Car-only object filter mask over the carport (lower part of the
+        # Car-only object filter mask over the carport (lower 60 % of the
         # frame), see brana.
         objects:
           filters:
@@ -275,7 +275,7 @@ frigate:
               # the named-mask format of newer docs. Write 1 as "1.0", never
               # "1.000": Frigate compares each value as a string against "1.0"
               # and treats anything "greater" as pixel coordinates (int()).
-              mask: "0.000,0.600,1.0,0.600,1.0,1.0,0.000,1.0"
+              mask: "0.0,0.400,1.0,0.400,1.0,1.0,0.0,1.0"
         live:
           streams:
             Main: vchod
