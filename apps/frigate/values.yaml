@@ -236,7 +236,7 @@ frigate:
               # the named-mask format of newer docs. Write 1 as "1.0", never
               # "1.000": Frigate compares each value as a string against "1.0"
               # and treats anything "greater" as pixel coordinates (int()).
-              mask: "0.000,0.550,0.400,0.700,0.850,0.850,0.850,1.0,0.000,1.0"
+              mask: "0.0,0.400,0.400,0.550,0.800,0.720,1.0,0.800,1.0,1.0,0.0,1.0"
         live:
           streams:
             Main: brana
