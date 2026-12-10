@@ -206,8 +206,10 @@ frigate:
             Main: brana
             Sub: brana_sub
 
-      # 172.31.2.101: main 1920x1080 @25, sub 704x576 @10 (4:3 vs 16:9 main;
-      # a 16:9 substream in the camera UI would align bounding boxes better)
+      # 172.31.2.101: main 1920x1080 @25, sub 704x576 @10. The substream is
+      # anamorphic (16:9 picture squeezed into 4:3), so detect scales it back
+      # to 16:9 (1024x576, hardware RGA scaling); the UI tile takes its aspect
+      # ratio from the detect size.
       vchod:
         ffmpeg:
           output_args:
@@ -222,7 +224,7 @@ frigate:
               roles:
                 - detect
         detect:
-          width: 704
+          width: 1024
           height: 576
           fps: 5
         live:
