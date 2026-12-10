@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  annotations:
+    notifications.argoproj.io/subscribe.on-deployed.slack: argo
+    notifications.argoproj.io/subscribe.on-health-degraded.slack: argo
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: argo
+    notifications.argoproj.io/subscribe.on-sync-status-unknown.slack: argo
+  name: frigate
+  namespace: argocd
+spec:
+  destination:
+    namespace: surveilance
+    server: https://kubernetes.default.svc
+  project: default
+  sources:
+  - repoURL: https://github.com/germanium-git/argocd
+    path: apps/frigate
+    targetRevision: HEAD
+    helm:
+      valueFiles:
+      - values.yaml
+
+  - repoURL: https://github.com/germanium-git/argocd
+    path: apps/frigate/addons
+    targetRevision: HEAD
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true

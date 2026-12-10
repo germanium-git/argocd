@@ -1,0 +1,185 @@
+frigate:
+  # Service/Deployment name stays "frigate" regardless of the Argo CD release
+  # name; apps/frigate/addons/httproute-https.yaml points at this Service.
+  fullnameOverride: frigate
+
+  image:
+    repository: ghcr.io/blakeblackshear/frigate
+    # Rockchip build (rknn detector + rkmpp ffmpeg). Pinned, bump together
+    # with the chart's appVersion.
+    tag: "0.18.4-rk"
+
+  # The RK3588 NPU/VPU/RGA are host char devices mounted via hostPath (no
+  # device plugin in the cluster), which needs a privileged container.
+  # Frigate's docs also require privileged (or apparmor/systempaths
+  # unconfined) for Rockchip.
+  securityContext:
+    privileged: true
+
+  extraVolumes:
+    - name: dev-dri
+      hostPath:
+        path: /dev/dri
+    - name: dev-dma-heap
+      hostPath:
+        path: /dev/dma_heap
+    - name: dev-rga
+      hostPath:
+        path: /dev/rga
+        type: CharDevice
+    - name: dev-mpp-service
+      hostPath:
+        path: /dev/mpp_service
+        type: CharDevice
+    - name: sys
+      hostPath:
+        path: /sys
+  extraVolumeMounts:
+    - name: dev-dri
+      mountPath: /dev/dri
+    - name: dev-dma-heap
+      mountPath: /dev/dma_heap
+    - name: dev-rga
+      mountPath: /dev/rga
+    - name: dev-mpp-service
+      mountPath: /dev/mpp_service
+    - name: sys
+      mountPath: /sys
+      readOnly: true
+
+  # Only orange2/orange3 have RKNPU driver >= v0.9.2 (Frigate's minimum);
+  # orange1 has v0.8.5. Prefer orange3: orange2's memory requests are ~75 %.
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - orange2
+                  - orange3
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - orange3
+
+  # /dev/shm: ~15 MB per camera at 640x360 detect, ~40 MB at 1280x720,
+  # + ~50 MB for logs/nginx. 256Mi covers 2-4 cameras.
+  shmSize: 256Mi
+  # /tmp (incl. /tmp/cache for recording segments) on a memory tmpfs, never NFS.
+  tmpfs:
+    enabled: true
+    sizeLimit: 1Gi
+
+  # Memory-backed shm and tmpfs count toward the memory limit.
+  resources:
+    requests:
+      cpu: "1"
+      memory: 1Gi
+    limits:
+      memory: 3Gi
+
+  persistence:
+    # /config: frigate.db (SQLite) + model_cache (downloaded rknn models).
+    # config.yml itself is copied from the ConfigMap at every start
+    # (ephemeralWritableConfigYaml), so Git stays the source of truth.
+    config:
+      enabled: true
+      storageClass: nfs-atlas
+      size: 2Gi
+    # /media/frigate: recordings, clips, snapshots.
+    media:
+      enabled: true
+      storageClass: nfs-atlas
+      size: 100Gi
+
+  # Routed by apps/frigate/addons/httproute-https.yaml (Gateway API).
+  ingress:
+    enabled: false
+
+  # Camera credentials (FRIGATE_* env vars) from a SealedSecret.
+  # Enable after creating apps/frigate/addons/frigate-cameras-sealedsecret.yaml
+  # (see readme.md), otherwise the pod can't start (envFrom isn't optional).
+  # envFromSecrets:
+  #   - frigate-cameras
+
+  config:
+    mqtt:
+      # No MQTT broker in the cluster yet (needed later for Home Assistant).
+      enabled: false
+
+    # TLS is terminated at Traefik; the HTTPRoute targets the authenticated
+    # port 8971. Port 5000 has no auth and is never exposed.
+    tls:
+      enabled: false
+    auth:
+      enabled: true
+
+    # Hardware video decoding on the RK3588 VPU.
+    ffmpeg:
+      hwaccel_args: preset-rkmpp
+
+    # Object detection on the RK3588 NPU.
+    detectors:
+      rknn_0:
+        type: rknn
+        num_cores: 0
+
+    # Auto-downloaded to /config/model_cache/rknn_cache on first start.
+    model:
+      path: frigate-fp16-yolov9-t
+      model_type: yolo-generic
+      width: 320
+      height: 320
+      input_tensor: nhwc
+      labelmap_path: /labelmap/coco-80.txt
+
+    record:
+      enabled: true
+      motion:
+        days: 7
+      alerts:
+        retain:
+          days: 14
+          mode: motion
+      detections:
+        retain:
+          days: 14
+          mode: motion
+
+    snapshots:
+      enabled: true
+      retain:
+        default: 14
+
+    objects:
+      track:
+        - person
+        - car
+        - dog
+        - cat
+
+    cameras:
+      # Placeholder so the config is valid; disabled, so ffmpeg never starts.
+      # Replace with a real camera as described in readme.md.
+      cam1:
+        enabled: false
+        ffmpeg:
+          inputs:
+            # main stream: recorded as-is (no re-encode)
+            - path: rtsp://127.0.0.1:554/main
+              roles:
+                - record
+            # substream: decoded for motion/object detection
+            - path: rtsp://127.0.0.1:554/sub
+              roles:
+                - detect
+        detect:
+          width: 640
+          height: 360
+          fps: 5

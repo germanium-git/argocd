@@ -1,0 +1,34 @@
+---
+# HTTPS routing via the Cloudflare Tunnel Gateway (see
+# apps/traefik/addons/gateway-tls-tunnel.yaml). external-dns creates a
+# proxied CNAME frigate.germanium.cz -> tunnel (target override on the
+# Gateway, cloudflare-proxied flag here).
+#
+# TLS is terminated at the shared Gateway with the germanium.cz wildcard
+# cert. The backend is Frigate's authenticated port 8971 (Frigate's own TLS
+# disabled in values.yaml); port 5000 is unauthenticated and not routed.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: frigate-https
+  namespace: surveilance
+  annotations:
+    external-dns.kubernetes.io/cloudflare-proxied: "true"
+spec:
+  parentRefs:
+    - name: traefik-gateway-tls-tunnel
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - frigate.germanium.cz
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: frigate
+          port: 8971
+          weight: 1
