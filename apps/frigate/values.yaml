@@ -220,6 +220,18 @@ frigate:
           width: 640
           height: 352
           fps: 5
+        # Car-only object filter mask over the parking spots in the foreground:
+        # a car whose bounding-box bottom centre lies inside is dropped. Cars on
+        # the drive behind the gate are still detected; people are unaffected.
+        # Coordinates are relative (x,y pairs, 0-1); refine in Settings ->
+        # Masks / Zones and paste the generated value back here.
+        objects:
+          filters:
+            car:
+              mask:
+                parked_cars:
+                  friendly_name: "Parked cars"
+                  coordinates: "0.000,0.550,0.400,0.700,0.850,0.850,0.850,1.000,0.000,1.000"
         live:
           streams:
             Main: brana
@@ -246,6 +258,15 @@ frigate:
           width: 1024
           height: 576
           fps: 5
+        # Car-only object filter mask over the carport (lower part of the
+        # frame), see brana.
+        objects:
+          filters:
+            car:
+              mask:
+                parked_cars:
+                  friendly_name: "Parked cars"
+                  coordinates: "0.000,0.600,1.000,0.600,1.000,1.000,0.000,1.000"
         live:
           streams:
             Main: vchod
