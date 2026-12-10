@@ -103,8 +103,9 @@ The same 2 cameras as motioneye. motioneye has them as 4 entries, one per stream
 - `go2rtc.streams` reads the URLs. Frigate's `detect` and `record` inputs and the live view all use the local restream
   (`rtsp://127.0.0.1:8554/<stream>`, `preset-rtsp-restream`), so each camera stream gets only one connection from Frigate.
 - The audio is G.711 (`pcm_alaw`), which MP4 can't hold, so recordings use `preset-record-generic-audio-aac`. The video is not re-encoded.
-- `vchod`'s substream is 4:3 (704x576) while its main stream is 16:9. A 16:9 substream (and 5 fps) set in the camera's web UI would
-  line bounding boxes up better and save decoding.
+- `vchod`'s substream (704x576) is anamorphic: a 16:9 picture squeezed into 4:3. `detect` scales it back to 16:9
+  (1024x576), because the UI's camera tiles take their aspect ratio from the detect size. Setting the substream to 5 fps in the
+  camera's web UI would save decoding (Frigate drops the extra frames anyway).
 - `vchod` currently uses `admin` with an empty password. Set a password on both cameras, then reseal the secret.
 
 ### Changing camera URLs or adding a camera
