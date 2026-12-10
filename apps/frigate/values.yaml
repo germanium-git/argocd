@@ -163,6 +163,25 @@ frigate:
         - dog
         - cat
 
+    # Motion + object detection on the detect (sub)stream. Off by default in
+    # Frigate; without it there is no motion data (motion-based recording
+    # retention), no tracked objects, no review items and no snapshots.
+    # Per-camera width/height/fps are set under cameras.<name>.detect.
+    detect:
+      enabled: true
+
+    # Only people raise alerts. Cars are parked at both cameras all the time,
+    # so they (and dogs/cats) go to Review -> Detections instead.
+    review:
+      alerts:
+        labels:
+          - person
+      detections:
+        labels:
+          - car
+          - dog
+          - cat
+
     # go2rtc restream: Frigate opens one connection per camera stream and
     # every consumer (detect, record, live view) reads from the local
     # restream on 127.0.0.1:8554. URLs come from the frigate-cameras secret.

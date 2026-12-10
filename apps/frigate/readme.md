@@ -89,6 +89,34 @@ kubectl -n surveilance logs deploy/frigate | grep -i -A2 password
 
 To reset it, set `config.auth.reset_admin_password: true`, sync, read the new password from the log, then set it back to false.
 
+## Detection
+
+`detect.enabled: true` is set globally. It's off by default in Frigate, and without it there is no motion data, no tracked
+objects, no review items and no snapshots. Recording retention in `motion` mode also depends on it.
+
+How a detect frame is processed, on the substream at 5 fps:
+
+1. **Decode:** the VPU decodes the stream (`preset-rkmpp`).
+2. **Motion (CPU, cheap):** Frigate compares consecutive downscaled frames. Motion masks exclude areas that always move,
+   like the camera timestamp, trees and the road.
+3. **Objects (NPU, only where there is motion):** the motion region is scaled to 320x320 and run through YOLOv9 (about 10 ms per
+   inference on RK3588). Only `objects.track` labels count. An object is confirmed when its median score is above `threshold`
+   (0.7), and tracked until it leaves. Objects that stop moving (parked cars) are marked stationary and not re-detected.
+
+Review items:
+
+| Review | Labels | Retention |
+|---|---|---|
+| Alerts | `person` | 14 days |
+| Detections | `car`, `dog`, `cat` | 14 days |
+
+Cars are detections, not alerts, because cars are parked at both cameras all the time.
+
+To do in the UI (*Settings → Masks/Zones*), then copy the generated YAML into `values.yaml`:
+
+- motion masks over the camera timestamps and the road behind the gate (`brana`)
+- zones (e.g. driveway, door) if alerts should come only from parts of the image
+
 ## Cameras
 
 The same 2 cameras as motioneye. motioneye has them as 4 entries, one per stream:
