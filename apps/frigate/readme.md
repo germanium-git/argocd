@@ -117,9 +117,15 @@ spots where our cars park. Frigate drops a car whose bounding-box bottom centre 
 create no detections. Cars elsewhere in the frame, and all other labels (people), are still detected. Don't use a
 *motion* mask for this: it would also stop people walking around the cars from being detected.
 
+Both cameras have a **motion mask** (`cameras.<cam>.motion.mask`) over the timestamp overlay, so its ticking seconds don't
+count as motion.
+
+Mask coordinates are relative (0–1). Frigate 0.18 checks for old pixel coordinates by comparing strings against `"1.0"`,
+so write 1 as `1.0`, never `1.000` (that puts Frigate into safe mode with `invalid literal for int()`).
+
 To do in the UI (*Settings → Masks/Zones*), then copy the generated YAML into `values.yaml`:
 
-- motion masks over the camera timestamps and the road behind the gate (`brana`)
+- a motion mask over the road behind the gate (`brana`), if passing cars trigger too much detection
 - zones (e.g. driveway, door) if alerts should come only from parts of the image
 
 ## Cameras
