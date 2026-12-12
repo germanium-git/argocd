@@ -37,14 +37,25 @@ spec:
             - name: http
               containerPort: 3000
               protocol: TCP
-          # Probe the web UI port: during the first-run wizard DNS is not listening yet.
+          # Both probes need the web UI on 3000 and, once the setup wizard has written
+          # AdGuardHome.yaml, the DNS listener on 53. Before that (fresh volume) DNS is not
+          # listening yet, so only the web UI counts. Listeners only, no lookups: an internet or
+          # upstream outage must not restart the pod.
+          # If the admin web port in the wizard is not left at 3000, these probes fail and the
+          # pod restarts in a loop (and the Service and HTTPRoute point at the wrong port).
           readinessProbe:
-            tcpSocket:
-              port: http
+            exec:
+              command:
+                - sh
+                - -c
+                - nc -z 127.0.0.1 3000 && { [ ! -f /opt/adguardhome/conf/AdGuardHome.yaml ] || nc -z 127.0.0.1 53; }
             periodSeconds: 10
           livenessProbe:
-            tcpSocket:
-              port: http
+            exec:
+              command:
+                - sh
+                - -c
+                - nc -z 127.0.0.1 3000 && { [ ! -f /opt/adguardhome/conf/AdGuardHome.yaml ] || nc -z 127.0.0.1 53; }
             initialDelaySeconds: 30
             periodSeconds: 20
             failureThreshold: 3
