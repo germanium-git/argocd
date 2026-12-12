@@ -94,6 +94,7 @@ updates:
       - "/apps/telegraf"
       - "/apps/backup"
       - "/apps/cloudflared"
+      - "/apps/adguard-home"
     schedule:
       interval: "weekly"
       day: "monday"

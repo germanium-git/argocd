@@ -1,0 +1,14 @@
+# One volume for both AdGuard Home directories (subPaths conf/ and work/):
+#   conf/AdGuardHome.yaml  configuration, written by the setup wizard and the web UI
+#   work/data/             filter lists, query log and statistics (bbolt databases)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: adguard-home
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs-atlas
+  resources:
+    requests:
+      storage: 1Gi
