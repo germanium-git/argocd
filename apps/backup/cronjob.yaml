@@ -80,7 +80,7 @@ spec:
             # rclone for the off-site copy: the restic image has no rclone, so its static binary is
             # copied in, together with a writable copy of the config (rclone refreshes the token in it)
             - name: rclone-bin
-              image: rclone/rclone:1.76.0
+              image: rclone/rclone:1.76.1
               command: ["sh", "-c", "cp /usr/local/bin/rclone /tools/rclone && cp /secrets/rclone/rclone.conf /tools/rclone.conf && chmod 600 /tools/rclone.conf"]
               volumeMounts:
                 - name: rclone-config
