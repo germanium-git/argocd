@@ -55,8 +55,8 @@ Both PVCs use `nfs-atlas` (NAS atlas):
 
 - `frigate-config` (2Gi): `frigate.db` (SQLite) and the model cache. `config.yml` is copied from the ConfigMap at
   every start (`ephemeralWritableConfigYaml`), so changes made in the UI don't survive a restart. Change `values.yaml` instead.
-- `frigate-media` (100Gi, expandable): recordings, clips and snapshots. Retention: motion recordings 7 days,
-  alerts/detections 14 days, snapshots 14 days.
+- `frigate-media` (100Gi, expandable): recordings, clips and snapshots. Only footage around alerts and detections is
+  kept (no continuous or motion-only recording): 14 days, snapshots 14 days. Not included in the nightly backup.
 
 Frigate runs as root (like home-assistant). **After the first sync**, new PVC folders inherit the UGOS
 `ug.archive_bit` flag of the share root. Clear it on atlas for both folders:

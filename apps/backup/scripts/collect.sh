@@ -45,11 +45,11 @@ done
 # 5. Application volumes: NAS folders of bound PVs, minus the ones that are skipped on purpose
 #    - monitoring, logging: metrics and logs, replaceable and large
 #    - *postgres*: raw database files, covered by the dumps above
-#    - motioneye-lib: camera recordings
+#    - motioneye-lib, frigate-media: camera recordings
 kubectl get pv -o jsonpath='{range .items[?(@.status.phase=="Bound")]}{.spec.claimRef.namespace}{" "}{.spec.claimRef.name}{" "}{.spec.nfs.path}{"\n"}{end}' |
   while read -r ns pvc path; do
     case "$ns/$pvc" in
-      monitoring/*|logging/*|*postgres*|*motioneye-lib*) continue ;;
+      monitoring/*|logging/*|*postgres*|*motioneye-lib*|*frigate-media*) continue ;;
     esac
     [ -n "$path" ] || continue
     dir="/nfs/${path#/volume1/nfs/}"
