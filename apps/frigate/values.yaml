@@ -138,10 +138,16 @@ frigate:
       input_tensor: nhwc
       labelmap_path: /labelmap/coco-80.txt
 
+    # Keep only footage around alerts and detections (tracked objects), not
+    # the whole stream and not plain motion (trees, rain, headlights).
+    # Frigate still records into /tmp/cache and drops segments that no
+    # review item claims. Not backed up (apps/backup/scripts/collect.sh).
     record:
       enabled: true
+      continuous:
+        days: 0
       motion:
-        days: 7
+        days: 0
       alerts:
         retain:
           days: 14
