@@ -1,0 +1,26 @@
+# Once DHCP hands out 172.31.1.41, AdGuard Home is the DNS server of the whole LAN: a pod that is
+# down or not ready means no name resolution for any device.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: adguard-home
+  labels:
+    release: kube-prometheus-stack   # picked up by the Prometheus ruleSelector
+spec:
+  groups:
+    - name: adguard-home
+      rules:
+        - alert: AdGuardHomeDown
+          # 2 minutes: longer than a Recreate rollout (image update), shorter than anyone's patience
+          expr: >-
+            kube_deployment_status_replicas_available{namespace="adguard", deployment="adguard-home"} < 1
+            or absent(kube_deployment_status_replicas_available{namespace="adguard", deployment="adguard-home"})
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: AdGuard Home (LAN DNS 172.31.1.41) is down
+            description: >-
+              No ready AdGuard Home pod, so LAN devices that use 172.31.1.41 cannot resolve names.
+              Check: kubectl -n adguard get pods; kubectl -n adguard logs deploy/adguard-home.
+              Quick fallback: hand out 172.31.1.1 as DNS in the SRX300 DHCP pool again.
