@@ -1,0 +1,38 @@
+# DNS for LAN clients on a fixed MetalLB IP (first-pool, L2/ARP).
+# externalTrafficPolicy: Local keeps the client source IP, so AdGuard's query log and
+# per-client statistics show the real devices instead of node IPs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard-home-dns
+  annotations:
+    metallb.io/loadBalancerIPs: 172.31.1.41
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app: adguard-home
+  ports:
+    - name: dns-udp
+      port: 53
+      targetPort: dns-udp
+      protocol: UDP
+    - name: dns-tcp
+      port: 53
+      targetPort: dns-tcp
+      protocol: TCP
+---
+# Web UI, reached through Traefik (HTTPRoute)
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard-home-web
+spec:
+  type: ClusterIP
+  selector:
+    app: adguard-home
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP

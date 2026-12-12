@@ -1,0 +1,67 @@
+# AdGuard Home: DNS server with ad/tracker filtering for the LAN.
+# Plain manifest (no official Helm chart). One replica: the config lives in a RWO volume and
+# AdGuard Home has no built-in config sync between instances (see readme, "High availability").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adguard-home
+  labels:
+    app: adguard-home
+spec:
+  replicas: 1
+  # RWO volume and a single instance: stop the old pod before starting the new one
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: adguard-home
+  template:
+    metadata:
+      labels:
+        app: adguard-home
+    spec:
+      # AdGuard's own upstream resolvers come from its config, not from the pod's resolv.conf;
+      # the pod keeps the cluster DNS for anything else.
+      containers:
+        - name: adguard-home
+          image: adguard/adguardhome:v1.0.2
+          ports:
+            - name: dns-udp
+              containerPort: 53
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+            # Setup wizard on first start; choose port 3000 for the admin web interface in the
+            # wizard so the Service and HTTPRoute keep working afterwards.
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          # Probe the web UI port: during the first-run wizard DNS is not listening yet.
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /opt/adguardhome/conf
+              subPath: conf
+            - name: data
+              mountPath: /opt/adguardhome/work
+              subPath: work
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: adguard-home
