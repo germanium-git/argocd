@@ -49,3 +49,12 @@ the YAML block once and restores the trusted proxy masks that releases up to
 repair issue while it is still present (it stops working in 2027.2), so delete
 it from `/config/configuration.yaml`. The chart's init script merges its
 template into the existing file and never removes keys.
+
+## Planned
+
+- **Camera dashboard** for Frigate (`camera.brana`, `camera.vchod`, from the
+  Frigate integration): either `picture-entity` cards with `camera_view: live`,
+  or the Advanced Camera Card (formerly Frigate card) from the Marketplace
+  (Settings > Marketplace, the built-in successor of HACS since 2026.11).
+- Remove the `configuration.yaml.<timestamp>` copies the chart's init script
+  leaves in `/config` on every start.
