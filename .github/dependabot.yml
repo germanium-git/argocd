@@ -97,6 +97,7 @@ updates:
       - "/apps/backup"
       - "/apps/cloudflared"
       - "/apps/adguard-home"
+      - "/apps/mosquitto"
     schedule:
       interval: "weekly"
       day: "monday"

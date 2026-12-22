@@ -170,6 +170,20 @@ commit the secret and values together.
 motioneye's motion masks can't be imported. Redraw masks and zones in the UI (*Settings → Masks/Zones*) and copy the generated
 config back into `values.yaml`, because UI changes are lost on restart.
 
+## Home Assistant
+
+Frigate publishes events, stats and camera switches over MQTT to the cluster's Mosquitto broker
+(`apps/mosquitto`), as user `frigate`. The password comes from `addons/frigate-mqtt-sealedsecret.yaml`
+(`FRIGATE_MQTT_PASSWORD`, substituted into `config.mqtt.password`). See `apps/mosquitto/readme.md` to rotate it.
+
+In Home Assistant (a container install, so there are no add-ons; the Frigate integration comes from HACS):
+
+1. MQTT integration pointed at the same broker, as user `homeassistant` (see `apps/mosquitto/readme.md`).
+2. HACS, then the **Frigate** integration from HACS, then restart Home Assistant.
+3. *Add integration → Frigate*, URL `http://frigate.surveilance.svc.cluster.local:5000`, with no username or password.
+   Port 5000 has no auth, but it is only reachable inside the cluster. Live view uses the RTSP restream at
+   `frigate.surveilance.svc.cluster.local:8554`, which is also on the ClusterIP Service.
+
 ## Verification
 
 - `kubectl -n surveilance get pod -l app.kubernetes.io/name=frigate -o wide`: the pod should be on orange3 or orange2.
@@ -179,6 +193,5 @@ config back into `values.yaml`, because UI changes are lost on restart.
 
 ## Follow-ups
 
-- Home Assistant integration needs an MQTT broker (e.g. Mosquitto), then `config.mqtt` and the Frigate HA integration.
 - Upgrade orange1's RKNPU driver (v0.8.5), then allow it in the node affinity.
 - Replace `privileged` with a device plugin (e.g. squat/generic-device-plugin advertising the RK devices).

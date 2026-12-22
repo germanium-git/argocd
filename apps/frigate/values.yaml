@@ -104,13 +104,20 @@ frigate:
 
   # Camera RTSP URLs (FRIGATE_* env vars) from
   # addons/frigate-cameras-sealedsecret.yaml; kept out of this public repo.
+  # MQTT password (FRIGATE_MQTT_PASSWORD) from addons/frigate-mqtt-sealedsecret.yaml.
   envFromSecrets:
     - frigate-cameras
+    - frigate-mqtt
 
   config:
+    # Events, stats and camera switches for Home Assistant, through the
+    # cluster's Mosquitto broker (apps/mosquitto). Topics: frigate/#.
     mqtt:
-      # No MQTT broker in the cluster yet (needed later for Home Assistant).
-      enabled: false
+      enabled: true
+      host: mosquitto.mosquitto.svc.cluster.local
+      port: 1883
+      user: frigate
+      password: "{FRIGATE_MQTT_PASSWORD}"
 
     # TLS is terminated at Traefik; the HTTPRoute targets the authenticated
     # port 8971. Port 5000 has no auth and is never exposed.
