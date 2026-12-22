@@ -7,5 +7,5 @@ appVersion: "18.10.1"
 
 dependencies:
   - name: xwiki
-    version: 1.8.1
+    version: 2.0.0
     repository: https://xwiki-contrib.github.io/xwiki-helm
