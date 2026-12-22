@@ -32,6 +32,9 @@ the app needs it, and leave a comment in the values file saying why:
 
 - **Bursty jobs** inside a long-running pod (ESPHome compiling firmware, Paperless OCR, n8n
   workflows): keep the request at the idle level and size the limit for the burst.
+- **Heavy start-up** (stash-bot `sheets-mcp` installs its Python packages with `uv` on every
+  start): the 7-day metrics miss the short start-up burst, so size the CPU limit so that start-up
+  fits the startupProbe budget.
 - **JVM** (XWiki): the memory limit must cover the heap (`-Xmx`) plus metaspace, threads and
   embedded Solr, about 2 GiB on top of the heap.
 - **Fixed-size caches** (memcached in Loki): size the cache (`allocatedMemory`) first. Then
