@@ -1,0 +1,15 @@
+# Cluster-internal only: Frigate (surveilance) and Home Assistant (homeassist) connect to
+# mosquitto.mosquitto.svc.cluster.local:1883. Not exposed on MetalLB or through Traefik.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mosquitto
+spec:
+  type: ClusterIP
+  selector:
+    app: mosquitto
+  ports:
+    - name: mqtt
+      port: 1883
+      targetPort: mqtt
+      protocol: TCP

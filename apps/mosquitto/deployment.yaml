@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  labels:
+    app: mosquitto
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mosquitto
+  template:
+    metadata:
+      labels:
+        app: mosquitto
+    spec:
+      # uid/gid 1883 is the image's mosquitto user. Running as it directly (not as root) means
+      # mosquitto does not switch users and can read the password file the init container wrote.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1883
+        runAsGroup: 1883
+        fsGroup: 1883
+      initContainers:
+        # The secret holds plaintext user:password lines; mosquitto_passwd -U hashes them in place.
+        - name: hash-passwords
+          image: eclipse-mosquitto:2.1.4-alpine
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              cp /users/passwd /mosquitto/auth/passwd
+              mosquitto_passwd -U /mosquitto/auth/passwd
+              chmod 0700 /mosquitto/auth/passwd
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: users
+              mountPath: /users
+              readOnly: true
+            - name: auth
+              mountPath: /mosquitto/auth
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2.1.4-alpine
+          command: ["mosquitto", "-c", "/mosquitto/config/mosquitto.conf"]
+          ports:
+            - name: mqtt
+              containerPort: 1883
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: mqtt
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mqtt
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: config
+              mountPath: /mosquitto/config
+              readOnly: true
+            - name: auth
+              mountPath: /mosquitto/auth
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: mosquitto-config
+        - name: users
+          secret:
+            secretName: mosquitto-users
+        - name: auth
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
