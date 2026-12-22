@@ -25,6 +25,8 @@ spec:
         fsGroup: 1883
       initContainers:
         # The secret holds plaintext user:password lines; mosquitto_passwd -U hashes them in place.
+        # It writes a temporary file in /tmp, so /tmp is a writable emptyDir (the root fs is read-only).
+        # chmod before hashing: mosquitto_passwd warns about a world-readable password file.
         - name: hash-passwords
           image: eclipse-mosquitto:2.1.4-alpine
           command:
@@ -33,8 +35,8 @@ spec:
             - |
               set -eu
               cp /users/passwd /mosquitto/auth/passwd
-              mosquitto_passwd -U /mosquitto/auth/passwd
               chmod 0700 /mosquitto/auth/passwd
+              mosquitto_passwd -U /mosquitto/auth/passwd
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -44,6 +46,8 @@ spec:
               readOnly: true
             - name: auth
               mountPath: /mosquitto/auth
+            - name: tmp
+              mountPath: /tmp
       containers:
         - name: mosquitto
           image: eclipse-mosquitto:2.1.4-alpine
@@ -85,6 +89,10 @@ spec:
           secret:
             secretName: mosquitto-users
         - name: auth
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: tmp
           emptyDir:
             medium: Memory
             sizeLimit: 1Mi
