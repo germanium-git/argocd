@@ -1,4 +1,11 @@
 traefik:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 160Mi
   ingressRoute:
     dashboard:
       enabled: false

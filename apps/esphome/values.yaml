@@ -26,13 +26,14 @@ esphome:
         hosts:
         - esphome.germanium.cz
 
+  # Idle most of the time; compiling firmware peaks at ~2 cores / ~1.9Gi (docs/resources.md).
   resources:
-    limits:
-      cpu: 2
-      memory: 2Gi
     requests:
-      cpu: 2
-      memory: 2Gi
+      cpu: 50m
+      memory: 1Gi
+    limits:
+      cpu: "3"
+      memory: 3Gi
 
   autoscaling:
     enabled: false

@@ -1,8 +1,63 @@
 metallb:
   speaker:
+    resources:
+      requests:
+        cpu: 15m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 96Mi
     logLevel: warn
     frr:
       enabled: false
 
   controller:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 128Mi
+      limits:
+        cpu: 250m
+        memory: 192Mi
     logLevel: warn
+  frr-k8s:
+    frrk8s:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 48Mi
+        limits:
+          cpu: 250m
+          memory: 96Mi
+      frr:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 48Mi
+          limits:
+            cpu: 250m
+            memory: 96Mi
+      reloader:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            cpu: 250m
+            memory: 64Mi
+      frrMetrics:
+        resources:
+          requests:
+            cpu: 15m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 96Mi
+      frrStatus:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 48Mi
+          limits:
+            cpu: 250m
+            memory: 96Mi

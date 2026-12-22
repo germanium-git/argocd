@@ -1,4 +1,11 @@
 home-assistant:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 640Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
   hostPort:
     # Enable 'hostPort' or not
     enabled: false
