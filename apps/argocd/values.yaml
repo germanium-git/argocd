@@ -3,7 +3,49 @@ argo-cd:
   # notifications ({{.context.argocdUrl}}). Without it the chart uses https://argocd.example.com.
   global:
     domain: argocd.germanium.cz
+
+  # Resources: see docs/resources.md (requests from measured usage, generous limits).
+  controller:
+    resources:
+      requests:
+        cpu: 150m
+        memory: 640Mi
+      limits:
+        cpu: 1
+        memory: 1Gi
+  repoServer:
+    resources:
+      requests:
+        cpu: 300m
+        memory: 512Mi
+      limits:
+        cpu: 2
+        memory: 768Mi
+  dex:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 32Mi
+      limits:
+        cpu: 250m
+        memory: 64Mi
+  redis:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 250m
+        memory: 64Mi
+
   applicationSet:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 48Mi
+      limits:
+        cpu: 250m
+        memory: 96Mi
     certificate:
       domain: argocd.germanium.cz
       duration: ""
@@ -20,6 +62,13 @@ argo-cd:
       renewBefore: ""
       secretName: argocd-application-controller-tls
   server:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 96Mi
+      limits:
+        cpu: 250m
+        memory: 160Mi
     ingress:
       enabled: false
     insecure: false
@@ -41,6 +90,13 @@ argo-cd:
       renewBefore: ""
       secretName: argocd-server-tls
   notifications:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 48Mi
+      limits:
+        cpu: 250m
+        memory: 96Mi
     logLevel: warn
     secret:
       # -- Whether helm chart creates notifications controller secret

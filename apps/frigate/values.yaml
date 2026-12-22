@@ -79,9 +79,10 @@ frigate:
   # Memory-backed shm and tmpfs count toward the memory limit.
   resources:
     requests:
-      cpu: "1"
-      memory: 1Gi
+      cpu: 750m
+      memory: 2Gi
     limits:
+      cpu: "3"
       memory: 3Gi
 
   persistence:

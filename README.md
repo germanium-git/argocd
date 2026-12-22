@@ -8,6 +8,11 @@ Edit the namespace of argocd, check if there is a finalizer field in the spec, d
 
 https://stackoverflow.com/questions/71164538/argocd-application-resource-stuck-at-deletion
 
+## Resource requests and limits
+
+Every container sets CPU and memory requests and limits, derived from measured usage. See
+[docs/resources.md](docs/resources.md) for the rules and `scripts/resource-report.py` for the report.
+
 ## Sync policy
 
 Apps sync **automatically** (`syncPolicy.automated` with `prune` + `selfHeal`): a merge to `main` is

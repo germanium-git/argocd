@@ -49,12 +49,14 @@ xwiki:
   # The embedded Solr index on NFS can be slow; XWiki is a JVM app, give it room.
   # 3Gi limit with a 2g heap was OOMKilled while installing the Standard Flavor:
   # metaspace, embedded Solr and thread stacks need ~1.5-2Gi on top of the heap.
+  # Measured Dec 2026: up to ~4.9Gi working set, so request 5Gi, limit 6Gi (docs/resources.md).
   resources:
     requests:
-      cpu: 500m
-      memory: 2Gi
-    limits:
+      cpu: 250m
       memory: 5Gi
+    limits:
+      cpu: "4"
+      memory: 6Gi
   javaOpts:
     - "-Xmx3072m"
 

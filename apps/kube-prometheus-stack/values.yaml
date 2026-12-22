@@ -62,6 +62,13 @@ kube-prometheus-stack:
                 {{ with .Annotations.runbook_url }}<{{ . }}|Runbook>{{ end }}
                 {{ end }}
     alertmanagerSpec:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 32Mi
+        limits:
+          cpu: 250m
+          memory: 64Mi
       secrets:
         - alertmanager-slack-bot
       storage:
@@ -78,6 +85,13 @@ kube-prometheus-stack:
         # runAsUser: 1000
         fsGroup: 2000
   grafana:
+    resources:
+      requests:
+        cpu: 30m
+        memory: 384Mi
+      limits:
+        cpu: 500m
+        memory: 640Mi
     enabled: true
     # Admin credentials from SealedSecret templates/grafana-admin-sealedsecret.yaml.
     # Newer charts have no default adminPassword and would generate a random one on every
@@ -117,10 +131,25 @@ kube-prometheus-stack:
     serviceMonitor:
       labels:
         release: kube-prometheus-stack
+    sidecar:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 96Mi
+        limits:
+          cpu: 250m
+          memory: 160Mi
   prometheus:
     service:
       type: LoadBalancer
     prometheusSpec:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 1Gi
+        limits:
+          cpu: "1"
+          memory: 1536Mi
       storageSpec:
         volumeClaimTemplate:
           spec:
@@ -134,3 +163,35 @@ kube-prometheus-stack:
         # runAsNonRoot: true
         # runAsUser: 1000
         fsGroup: 1000 
+  prometheusOperator:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        cpu: 250m
+        memory: 96Mi
+    prometheusConfigReloader:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 24Mi
+        limits:
+          cpu: 250m
+          memory: 64Mi
+  kube-state-metrics:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 48Mi
+      limits:
+        cpu: 250m
+        memory: 96Mi
+  prometheus-node-exporter:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 24Mi
+      limits:
+        cpu: 250m
+        memory: 64Mi

@@ -38,13 +38,20 @@ loki:
       enabled: true
       size: 10Gi
     resources:
-      limits:
-        cpu: 1000m
-        memory: 1Gi
       requests:
-        cpu: 100m
-        memory: 256Mi
+        cpu: 50m
+        memory: 640Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
   gateway:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 24Mi
+      limits:
+        cpu: 250m
+        memory: 64Mi
     verboseLogging: false
   backend:
     replicas: 0
@@ -56,3 +63,47 @@ loki:
     serviceMonitor:
       labels:
         release: kube-prometheus-stack
+  lokiCanary:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 24Mi
+      limits:
+        cpu: 250m
+        memory: 64Mi
+  sidecar:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 96Mi
+      limits:
+        cpu: 250m
+        memory: 160Mi
+  memcachedExporter:
+    resources:
+      requests:
+        cpu: 15m
+        memory: 24Mi
+      limits:
+        cpu: 250m
+        memory: 64Mi
+  # memcached is a fixed-size cache: the chart default (chunks 8 GB, results 1 GB) reserved
+  # ~11 GiB of requests for ~0.9 GiB in use. Limit = allocatedMemory + 20% overhead.
+  chunksCache:
+    allocatedMemory: 1024
+    resources:
+      requests:
+        cpu: 10m
+        memory: 1229Mi
+      limits:
+        cpu: 250m
+        memory: 1229Mi
+  resultsCache:
+    allocatedMemory: 128
+    resources:
+      requests:
+        cpu: 10m
+        memory: 160Mi
+      limits:
+        cpu: 250m
+        memory: 160Mi

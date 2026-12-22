@@ -1,6 +1,13 @@
 namespace: cert-manager
 
 cert-manager:
+  resources:
+    requests:
+      cpu: 5m
+      memory: 48Mi
+    limits:
+      cpu: 250m
+      memory: 96Mi
   installCRDs: true
   ingressShim:
     defaultIssuerName: letsencrypt-prod
@@ -28,3 +35,19 @@ cert-manager:
       prometheusInstance: default
       labels:
         release: kube-prometheus-stack
+  cainjector:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 96Mi
+      limits:
+        cpu: 250m
+        memory: 160Mi
+  webhook:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 48Mi
+      limits:
+        cpu: 250m
+        memory: 96Mi

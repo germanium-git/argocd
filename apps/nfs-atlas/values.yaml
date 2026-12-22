@@ -1,4 +1,11 @@
 nfs-subdir-external-provisioner:
+  resources:
+    requests:
+      cpu: 5m
+      memory: 24Mi
+    limits:
+      cpu: 250m
+      memory: 64Mi
   nfs:
     server: 172.31.1.6
     path: /volume1/nfs

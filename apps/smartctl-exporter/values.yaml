@@ -7,10 +7,11 @@ prometheus-smartctl-exporter:
     create: false
   resources:
     requests:
-      cpu: 10m
-      memory: 32Mi
+      cpu: 5m
+      memory: 24Mi
     limits:
-      memory: 128Mi
+      cpu: 250m
+      memory: 64Mi
 
   serviceMonitor:
     enabled: true

@@ -71,8 +71,9 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 128Mi
             limits:
+              cpu: 250m
               memory: 256Mi
           securityContext:
             runAsNonRoot: true
@@ -118,8 +119,9 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 128Mi
+              memory: 256Mi
             limits:
+              cpu: 250m
               memory: 512Mi
           securityContext:
             runAsNonRoot: true
@@ -149,9 +151,10 @@ spec:
                 secretKeyRef: {name: stash-bot-secrets, key: ANTHROPIC_API_KEY}
           resources:
             requests:
-              cpu: 50m
-              memory: 256Mi
+              cpu: 30m
+              memory: 640Mi
             limits:
+              cpu: 500m
               memory: 1Gi
           volumeMounts:
             - name: data
