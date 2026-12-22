@@ -33,6 +33,11 @@ registries:
     url: https://germanium-git.github.io/helm-charts
     username: anonymous
     password: anonymous
+  home-assistant:
+    type: helm-registry
+    url: https://blog.pavelsklenar.com/home-assistant-helm-chart
+    username: anonymous
+    password: anonymous
   helm-examples:
     type: helm-registry
     url: https://helm.github.io/examples

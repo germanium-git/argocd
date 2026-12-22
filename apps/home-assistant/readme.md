@@ -34,3 +34,18 @@ Traefik's HTTPS entrypoint, and Cloudflare's edge already handles the
 http→https upgrade before traffic reaches the tunnel.
 
 The chart's own `ingress` is disabled (`home-assistant.ingress.enabled: false`).
+
+## Upgrades
+
+The chart repository is `https://blog.pavelsklenar.com/home-assistant-helm-chart/`
+(the documented `pajikos.github.io` URL only redirects there over plain HTTP).
+It is declared under `registries` in `.github/dependabot.yml`; without that
+entry the Dependabot proxy blocks the host and chart updates are never proposed.
+
+Since HA 2026.8 the `http:` settings live in `/config/.storage/http` (editable
+in the UI) instead of `configuration.yaml`. The first start on 2026.8+ imports
+the YAML block once and restores the trusted proxy masks that releases up to
+2026.7.1 lost in storage. After that HA ignores the YAML block and raises a
+repair issue while it is still present (it stops working in 2027.2), so delete
+it from `/config/configuration.yaml`. The chart's init script merges its
+template into the existing file and never removes keys.
