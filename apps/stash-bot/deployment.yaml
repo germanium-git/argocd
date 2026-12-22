@@ -116,12 +116,14 @@ spec:
             timeoutSeconds: 3
             periodSeconds: 3
             failureThreshold: 100 # first start downloads ~50 packages from PyPI
+          # uv installs the server's Python packages on every start; at 250m that took ~5 min,
+          # right at the startupProbe budget (100 x 3s). Idle use is ~7m (docs/resources.md).
           resources:
             requests:
               cpu: 10m
               memory: 256Mi
             limits:
-              cpu: 250m
+              cpu: "1"
               memory: 512Mi
           securityContext:
             runAsNonRoot: true
