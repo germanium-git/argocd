@@ -3,7 +3,7 @@ name: umbrella-chart
 description: An Umbrella Helm Chart for XWiki
 type: application
 version: 0.1.0
-appVersion: "17.10.14"
+appVersion: "18.10.1"
 
 dependencies:
   - name: xwiki

@@ -14,7 +14,7 @@ Official chart from [xwiki-contrib/xwiki-helm](https://github.com/xwiki-contrib/
 | Repository | `https://xwiki-contrib.github.io/xwiki-helm` |
 | Chart | `xwiki` |
 | Version | `1.7.3` |
-| Image | `xwiki:17.10.14-postgres-tomcat` (17.10 LTS) |
+| Image | `xwiki:18.10.1-postgres-tomcat` (18.10 LTS) |
 
 > The chart's bundled Bitnami MySQL/MariaDB/PostgreSQL subcharts are disabled. A standalone
 > PostgreSQL is deployed from `addons/postgresql.yaml` (same approach as paperless).
@@ -29,7 +29,7 @@ When bumping XWiki, keep the `-postgres-tomcat` suffix and update `appVersion` i
 - The XWiki image tag is tracked by the `docker` ecosystem. `image.repository: docker.io/library/xwiki` in `values.yaml`
   exists only so Dependabot recognises the image (the chart reads `image.name`).
 - Only the **LTS line** is proposed: the ignore range in `.github/dependabot.yml` skips non-LTS
-  releases. After moving to a new LTS (e.g. 18.10), shift the range to the next gap (`>= 18.11, < 19.10`).
+  releases. After moving to a new LTS (e.g. 19.10), shift the range to the next gap (`>= 19.11, < 20.10`).
 - `postgres` images are tracked for minor/patch only; major upgrades need a dump/restore.
 - Before merging an XWiki bump, back up PostgreSQL (XWiki may migrate the schema on startup).
 
