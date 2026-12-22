@@ -1,5 +1,11 @@
 # motioneye
 
+> **Not deployed.** Removed from the cluster on 2026-12-21, replaced by Frigate (`apps/frigate`).
+> The code is kept for reference; Dependabot ignores this chart. The PVCs
+> `motioneye-etc-pv-storage-motioneye-0` (config, masks) and `motioneye-lib-pv-storage-motioneye-0`
+> (recordings) in `surveilance` were kept (StatefulSet retention `Retain`, PVs `Retain`).
+> To deploy it again: `kubectl apply -f apps/motioneye/application.yaml`.
+
 ## Networking
 
 Traffic reaches this app through the Cloudflare Tunnel (`cloudflared`, namespace

@@ -182,4 +182,3 @@ config back into `values.yaml`, because UI changes are lost on restart.
 - Home Assistant integration needs an MQTT broker (e.g. Mosquitto), then `config.mqtt` and the Frigate HA integration.
 - Upgrade orange1's RKNPU driver (v0.8.5), then allow it in the node affinity.
 - Replace `privileged` with a device plugin (e.g. squat/generic-device-plugin advertising the RK devices).
-- Retire motioneye once Frigate is proven (frees its 4 camera connections).
