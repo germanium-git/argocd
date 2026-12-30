@@ -4,6 +4,12 @@ argo-cd:
   global:
     domain: argocd.germanium.cz
 
+  configs:
+    params:
+      # Every commit to main makes the repo-server re-render all apps. Unlimited (the default), several
+      # merges in a row got it OOMKilled; excess renders now wait in a queue instead.
+      reposerver.parallelism.limit: 5
+
   # Resources: see docs/resources.md (requests from measured usage, generous limits).
   controller:
     resources:
@@ -20,7 +26,8 @@ argo-cd:
         memory: 512Mi
       limits:
         cpu: 2
-        memory: 768Mi
+        # Usually peaks around 440Mi, but bursts of merges exceeded 768Mi (OOMKilled 2026-12-30)
+        memory: 1536Mi
   dex:
     resources:
       requests:
